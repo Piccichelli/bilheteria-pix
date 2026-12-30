@@ -34,7 +34,7 @@ O Windows pode mostrar "O Windows protegeu o computador", porque o programa não
 
 - **O site só funciona com o computador ligado,** com internet, sem suspender e com a janela da bilheteria aberta.
 - **O link muda toda vez que você fecha e abre o app.** Divulgue o link novo. Os ingressos já vendidos continuam valendo na porta, e o QR code vai anexado no e-mail.
-- **O link demora um pouco.** Em dezembro de 2026, a Cloudflare estava com [atrasos nesse serviço](https://github.com/cloudflare/cloudflared/issues/1835): nos nossos testes, de 2 a 4 minutos, mas há relatos de mais de 20. O painel avisa quando estiver funcionando.
+- **O link demora um pouco.** Em dezembro de 2026, a Cloudflare estava com [atrasos nesse serviço](https://github.com/cloudflare/cloudflared/issues/1835): nos nossos testes, de 2 a 8 minutos, mas há relatos de mais de 20. O painel avisa quando estiver funcionando. Abra o app bem antes de divulgar e, no dia da festa, bem antes da entrada.
 - **O túnel gratuito não tem garantia de funcionamento.** A Cloudflare o [oferece para testes](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Serve para uma festa pequena; para não depender dele, use um endereço fixo ou a hospedagem, abaixo.
 - **Na porta, os celulares também usam o link.** O computador precisa ficar ligado até o fim da entrada. Leve a lista impressa, que fica na aba Porta.
 - **Faça cópia da pasta `dados`** com a bilheteria fechada. Ela guarda as vendas, os dados dos compradores e as suas chaves: não mande para ninguém.
