@@ -49,7 +49,7 @@ summary { cursor: pointer; font-weight: 600; padding: .5rem 0; }
 .event header { display: grid; gap: 1rem; font-size: 1.125rem; min-width: 0; }
 .event header h1 { font-size: clamp(2.75rem, 8.5vw, 6.5rem); font-weight: 850; font-stretch: 125%; line-height: .92; letter-spacing: -.025em; margin-bottom: .5rem; }
 .event header.has-image h1 { font-size: clamp(2.25rem, 5.5vw, 4rem); }
-.event header img { width: 100%; max-height: 34rem; object-fit: cover; border-radius: 12px; }
+.event header img { justify-self: start; max-width: 100%; max-height: 16rem; border-radius: 12px; }
 .when { font-weight: 750; }
 .about { white-space: pre-line; max-width: 60ch; }
 .paper { background: #fff; color: var(--text); border-radius: 14px; padding: 1.5rem; display: grid; gap: 1rem; min-width: 0; }
@@ -73,7 +73,7 @@ summary { cursor: pointer; font-weight: 600; padding: .5rem 0; }
 .home h1 { font-size: 2.25rem; }
 .event-link { background: var(--tone); color: var(--ink); border-radius: 14px; padding: 1.5rem; display: grid; text-decoration: none; }
 .event-link strong { font-size: clamp(1.75rem, 5vw, 3rem); font-stretch: 120%; font-weight: 850; line-height: 1; margin-bottom: .6rem; overflow-wrap: anywhere; }
-@media (min-width: 58rem) { .event { grid-template-columns: minmax(0, 1fr) 27rem; gap: 4rem; } .event header { position: sticky; top: 3.5rem; } .paper { padding: 1.75rem; } .tear { margin-inline: -1.75rem; } }
+@media (min-width: 58rem) { .event { grid-template-columns: minmax(0, 1fr) 27rem; gap: 4rem; } .event header { position: sticky; top: 3.5rem; } .event header img { max-height: 22rem; } .paper { padding: 1.75rem; } .tear { margin-inline: -1.75rem; } }
 
 /* Painel */
 .desk { background: #f4f4f1; }

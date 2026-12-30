@@ -221,6 +221,12 @@ test('imagem da festa: fica ao salvar outros dados e some ao remover', async () 
     assert.ok(!(await (await fetch(`${base}/e/${id}`)).text()).includes('/img/'));
   } finally { config.adminPassword = ''; }
 });
+test('scripts e estilos têm endereço próprio por versão', async () => {
+  const page = await (await fetch(`${base}/e/${await party()}`)).text();
+  const urls = page.match(/\/assets\/[^"]+/g);
+  assert.ok(urls.length >= 3);
+  for (const u of urls) { assert.match(u, /\?v=[0-9a-f]{10}$/); assert.equal((await fetch(base + u)).status, 200); }
+});
 test('texto digitado por compradores e organizador não vira código na página', async () => {
   const id = await party({ name: '<script>alert(1)</script>' });
   const page = await (await fetch(`${base}/e/${id}`)).text();

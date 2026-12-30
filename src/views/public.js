@@ -1,13 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { html, raw, inkFor, dateLong, dateTime, money, dateShort } from '../util.js';
-import { config } from '../config.js';
+import { config, root } from '../config.js';
+
+// O endereço muda junto com o conteúdo, para o navegador nunca usar um script ou estilo antigo.
+const dir = path.join(root, 'public');
+const version = createHash('sha256').update(Buffer.concat(fs.readdirSync(dir).sort().map((f) => fs.readFileSync(path.join(dir, f))))).digest('hex').slice(0, 10);
+const asset = (url) => `${url}?v=${version}`;
 
 export function page({ title, body, bodyClass = '', color = '#e9e6df', script, description = '', noindex = true }) {
   return String(html`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>${description && html`<meta name="description" content="${description}">`}${noindex && html`<meta name="robots" content="noindex">`}
-<meta name="theme-color" content="${color}"><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/app.css">
+<meta name="theme-color" content="${color}"><link rel="icon" href="${asset('/assets/icon.svg')}"><link rel="stylesheet" href="${asset('/assets/app.css')}">
 <style>:root{--tone:${color};--ink:${inkFor(color)}}</style></head>
-<body class="${bodyClass}">${body}${(Array.isArray(script) ? script : [script]).filter(Boolean).map((s) => html`<script src="${s}" defer></script>`)}</body></html>`);
+<body class="${bodyClass}">${body}${(Array.isArray(script) ? script : [script]).filter(Boolean).map((s) => html`<script src="${asset(s)}" defer></script>`)}</body></html>`);
 }
 export const notice = (f) => f && html`<p class="notice ${f.kind === 'erro' ? 'bad' : 'good'}" role="${f.kind === 'erro' ? 'alert' : 'status'}">${f.text}</p>`;
 const when = (e) => html`<p class="when">${dateLong(e.starts_at)}, ${dateTime(e.starts_at)}</p><p>${e.venue}${e.address && html`<br>${e.address}`}</p>`;
