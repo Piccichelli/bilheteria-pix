@@ -18,5 +18,16 @@ document.querySelector('#art')?.addEventListener('change', async (e) => {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
   const data = c.toDataURL('image/jpeg', 0.82);
   document.querySelector('#event-form [name=image]').value = data;
-  const p = document.querySelector('#art-preview'); p.src = data; p.hidden = false;
+  document.querySelector('#event-form [name=remove_image]').value = '';
+  document.querySelector('#art-preview').src = data;
+  document.querySelector('#art-box').hidden = false;
+  document.querySelector('#art-msg').textContent = '';
+});
+document.querySelector('#art-remove')?.addEventListener('click', () => {
+  const form = document.querySelector('#event-form');
+  form.elements.image.value = '';
+  form.elements.remove_image.value = '1';
+  document.querySelector('#art').value = '';
+  document.querySelector('#art-box').hidden = true;
+  document.querySelector('#art-msg').textContent = 'A festa vai ficar sem imagem. Salve para confirmar.';
 });

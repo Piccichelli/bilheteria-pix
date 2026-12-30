@@ -29,7 +29,7 @@ const eventFields = (v) => html`
 <label class="pick"><input type="radio" name="pay_mode" value="auto" ${v.pay_mode !== 'manual' ? 'checked' : ''}><span>Automático, pelo Mercado Pago<small>O ingresso sai segundos depois do Pix. Taxa de cerca de 0,99%.</small></span></label>
 <label class="pick"><input type="radio" name="pay_mode" value="manual" ${v.pay_mode === 'manual' ? 'checked' : ''}><span>Taxa zero, com minha chave Pix<small>Você confere o extrato e aprova cada pedido.</small></span></label></fieldset>
 <div class="pair"><label>Cor da festa<input type="color" name="color" value="${v.color || '#ff5a36'}"></label><label>Arte da festa<input type="file" accept="image/*" id="art"><small>Opcional. A imagem é reduzida antes do envio.</small></label></div>
-<input type="hidden" name="image"><img id="art-preview" alt="Prévia da arte" ${v.id && v.image_v ? html`src="/img/${v.id}?v=${v.image_v}"` : 'hidden'}>`;
+<input type="hidden" name="image"><input type="hidden" name="remove_image"><div id="art-box" ${v.id && v.image_v ? '' : 'hidden'}><img id="art-preview" alt="Prévia da arte" ${v.id && v.image_v && html`src="/img/${v.id}?v=${v.image_v}"`}><button type="button" class="ghost" id="art-remove">Remover imagem</button></div><p id="art-msg" class="fine" role="status"></p>`;
 export const newEvent = ({ values = {}, error }) => shell('Nova festa', html`<h1>Nova festa</h1>${error && html`<p class="notice bad" role="alert">${error}</p>`}
 <form method="post" action="/admin/festas" class="card" id="event-form">${eventFields(values)}
 <h2>Primeiro ingresso</h2><p class="fine">Mais tipos e lotes podem ser criados depois.</p>

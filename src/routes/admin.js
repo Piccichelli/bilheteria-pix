@@ -102,7 +102,7 @@ function eventFrom(b) {
     if (img.length > 1.5e6 || img[0] !== 0xff || img[1] !== 0xd8) throw new UserError('Não foi possível usar essa imagem. Tente outra em JPG ou PNG.');
     row.image = img.toString('base64');
     row.image_v = Date.now();
-  }
+  } else if (b.remove_image) Object.assign(row, { image: null, image_v: 0 });
   return row;
 }
 const lotFrom = (b) => ({ name: String(b.name || '1º lote').trim().slice(0, 60), price: parseMoney(b.price), quantity: parseInteger(b.quantity, 'Quantidade'), ends_at: b.ends_at ? parseLocal(b.ends_at, 'Vende até') : null });

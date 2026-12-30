@@ -206,6 +206,21 @@ test('acesso: painel, porta e formulários de outros sites são barrados', async
   for (let i = 0; i < 9; i++) last = await (await fetch(`${base}/porta/${e.door_token}/pin`, { method: 'POST', body: new URLSearchParams({ pin: '000000' }) })).text();
   assert.match(last, /Muitas tentativas/);
 });
+test('imagem da festa: fica ao salvar outros dados e some ao remover', async () => {
+  config.adminPassword = 'senha-de-teste';
+  try {
+    const login = await fetch(`${base}/admin/entrar`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ password: 'senha-de-teste' }) });
+    const Cookie = login.headers.get('set-cookie').split(';')[0];
+    const id = await party();
+    const save = (extra) => fetch(`${base}/admin/festas/${id}/dados`, { method: 'POST', redirect: 'manual', headers: { Cookie }, body: new URLSearchParams({ name: 'Festa', venue: 'Casa', starts_at: '2030-01-01T22:00', capacity: '10', color: '#ff5a36', pay_mode: 'auto', ...extra }) });
+    const status = async () => (await fetch(`${base}/img/${id}`)).status;
+    await save({ image: `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64')}` });
+    assert.equal(await status(), 200);
+    await save({}); assert.equal(await status(), 200);
+    await save({ remove_image: '1' }); assert.equal(await status(), 404);
+    assert.ok(!(await (await fetch(`${base}/e/${id}`)).text()).includes('/img/'));
+  } finally { config.adminPassword = ''; }
+});
 test('texto digitado por compradores e organizador não vira código na página', async () => {
   const id = await party({ name: '<script>alert(1)</script>' });
   const page = await (await fetch(`${base}/e/${id}`)).text();
