@@ -1,0 +1,24 @@
+# Lido pelo Render ao criar o serviço (New > Blueprint).
+# Os valores marcados com "sync: false" são pedidos na tela e nunca ficam neste arquivo.
+services:
+  - type: web
+    name: bilheteria-pix
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /saude
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
