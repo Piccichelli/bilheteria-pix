@@ -39,7 +39,7 @@ Para experimentar no computador, cole a chave em `MP_ACCESS_TOKEN=` no arquivo `
 ## 3. Publicar
 
 1. **Código:** faça um *fork* deste repositório no seu GitHub.
-2. **Banco de dados:** no [Turso](https://turso.tech), crie um banco, de preferência na Virgínia (us-east-1), e copie a URL e um token de acesso.
+2. **Banco de dados:** no [Turso](https://turso.tech), crie um banco, de preferência na Virgínia (us-east-1), e copie a URL, que começa com `libsql://`, e um token de leitura e escrita sem data de expiração. Se perguntarem o tipo do banco, escolha **libSQL**.
 3. **Hospedagem:** no [Render](https://render.com), escolha **New > Blueprint**, selecione o seu repositório e preencha:
 
    | Campo | Valor |
@@ -48,9 +48,12 @@ Para experimentar no computador, cole a chave em `MP_ACCESS_TOKEN=` no arquivo `
    | `MP_ACCESS_TOKEN` | O Access Token de produção |
    | `DATABASE_URL` | A URL do banco no Turso |
    | `DATABASE_AUTH_TOKEN` | O token do banco no Turso |
+   | `BREVO_API_KEY` | Opcional: a chave de API do Brevo |
+   | `MAIL_FROM` | Opcional: o remetente verificado no Brevo |
+   | `MAIL_FROM_NAME` | Opcional: o nome que aparece no e-mail |
 
 4. **Cópia de segurança:** em **Environment**, copie o `APP_SECRET` gerado e guarde fora do Render. Sem ele, os CPFs salvos ficam ilegíveis. Não o troque depois de começar a vender.
-5. **E-mail (recomendado):** no [Brevo](https://www.brevo.com), verifique um remetente e crie uma chave de API. No Render, adicione `BREVO_API_KEY`, `MAIL_FROM` e `MAIL_FROM_NAME`. Depois, use **Configurações > Enviar teste** no painel.
+5. **E-mail (recomendado):** no [Brevo](https://www.brevo.com), verifique um remetente e crie uma chave de API com permissão só para **E-mails transacionais**. Preencha os três campos acima, ou adicione-os depois em **Environment**. Em seguida, use **Configurações > Enviar teste** no painel.
 
    O Brevo pode [bloquear servidores que não reconhece](https://help.brevo.com/hc/en-us/articles/5740111683858-Block-unknown-IP-addresses-for-API-security), mesmo que o envio funcione no começo. Em **Settings > Security > Authorized IPs**, autorize os endereços de saída do seu serviço no Render. Se algum e-mail falhar, o painel mostra o motivo na página inicial.
 
@@ -62,7 +65,7 @@ O painel fica em `/admin`, no endereço que o Render criar. Se usar domínio pr�
 
 - Venda um ingresso de R$ 1 com Pix real, confira se o e-mail chegou e devolva pelo painel. Use CPF e e-mail diferentes dos da sua conta do Mercado Pago.
 - Abra o leitor da porta nos celulares que serão usados. A câmera só funciona no endereço `https://`.
-- Planos gratuitos podem "dormir" sem visitas, e o primeiro acesso demora. Perto da festa, considere um plano pago.
+- No plano gratuito, o Render [suspende o site após 15 minutos sem visitas](https://render.com/docs/free), e o primeiro acesso depois disso leva cerca de 1 minuto. Eles não recomendam esse plano para uso sério. Durante as vendas e no dia da festa, considere um plano pago.
 - Baixe e imprima a lista de emergência na aba Porta. O leitor precisa de internet.
 
 ## Sua responsabilidade como organizador
