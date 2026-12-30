@@ -105,6 +105,7 @@ summary { cursor: pointer; font-weight: 600; padding: .5rem 0; }
 .table { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; } table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: .6rem 1rem; white-space: nowrap; } th { font-size: .875rem; color: var(--soft); } tr + tr { border-top: 1px solid var(--line); }
 .empty { color: var(--soft); }
 .pin-value strong { font-size: 1.75rem; letter-spacing: .08em; margin-left: .5rem; }
+.steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .5rem; } .steps .done { color: var(--soft); text-decoration: line-through; } .card details > * + * { margin-top: 1rem; }
 #art-box { display: grid; gap: .75rem; justify-items: start; }
 #art-preview { max-width: min(16rem, 100%); border-radius: 8px; }
 @media (max-width: 38rem) { .list a, .order > summary { grid-template-columns: minmax(0, 1fr) auto; } .list b, .order b { grid-column: 2; } .actions form, .actions a, .actions button { flex: 1 1 auto; width: 100%; } }

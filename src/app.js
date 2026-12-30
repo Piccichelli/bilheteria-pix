@@ -2,20 +2,22 @@ import path from 'node:path';
 import express from 'express';
 import { config, root } from './config.js';
 import { UserError } from './util.js';
-import { flash, headers, sameOrigin } from './web.js';
+import { flash, headers, local, sameOrigin } from './web.js';
+import { cpfHash } from './crypto.js';
 import { identify, router as admin } from './routes/admin.js';
 import { router as site } from './routes/public.js';
 import { message } from './views/public.js';
 
 export const app = express();
 app.disable('x-powered-by');
-if (config.production) app.set('trust proxy', 1);
+app.set('trust proxy', config.production ? 1 : 'loopback'); // no computador, só o túnel local
 app.use(headers);
 const assets = { maxAge: config.production ? '1h' : 0 };
 app.get('/assets/archivo.woff2', (req, res) => res.sendFile('archivo-latin-standard-normal.woff2', { root: path.join(root, 'node_modules/@fontsource-variable/archivo/files'), maxAge: '30d' }));
 app.get('/assets/jsQR.js', (req, res) => res.sendFile('jsQR.js', { root: path.join(root, 'node_modules/jsqr/dist'), ...assets }));
 app.use('/assets', express.static(path.join(root, 'public'), assets));
-app.get('/saude', (req, res) => res.send('ok'));
+export const instance = cpfHash('instancia').slice(0, 16); // reconhece esta mesma pasta já aberta
+app.get('/saude', (req, res) => { if (local(req)) res.set('X-Bilheteria', instance); res.send('ok'); });
 app.use(sameOrigin, express.urlencoded({ extended: false, limit: '3mb' }), express.json({ limit: '50kb' }));
 app.use((req, res, next) => { req.body ??= {}; next(); });
 app.use(identify);

@@ -31,3 +31,4 @@ document.querySelector('#art-remove')?.addEventListener('click', () => {
   document.querySelector('#art-box').hidden = true;
   document.querySelector('#art-msg').textContent = 'A festa vai ficar sem imagem. Salve para confirmar.';
 });
+if (document.querySelector('[data-refresh]')) setTimeout(() => location.reload(), 5000);

@@ -3,12 +3,15 @@ import { config } from './config.js';
 import { sign, unsign } from './crypto.js';
 import { UserError } from './util.js';
 
-const secure = config.baseUrl.startsWith('https://');
+const LOOPBACK = /^(::1|(::ffff:)?127\.0\.0\.1)$/;
+const FORWARDED = ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'cf-connecting-ip', 'cf-ray'];
+/** Só quem está neste computador. Pelo túnel, todos chegam por 127.0.0.1, mas com endereço ou cabeçalhos de fora. */
+export const local = (req) => !config.production && LOOPBACK.test(req.socket.remoteAddress) && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '') && !FORWARDED.some((h) => h in req.headers);
 export const cookie = (req, name) => {
   const found = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${name}=`));
   return found && decodeURIComponent(found.slice(name.length + 1));
 };
-export const setCookie = (res, name, value, hours) => res.cookie(name, value, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: hours * 3600e3 });
+export const setCookie = (res, name, value, hours) => res.cookie(name, value, { httpOnly: true, sameSite: 'lax', secure: config.production || res.req.secure, path: '/', maxAge: hours * 3600e3 });
 
 export const flash = (res, kind, text) => setCookie(res, 'aviso', sign({ kind, text }, 0.05), 0.05);
 export function readFlash(req, res) {
@@ -42,7 +45,7 @@ export function headers(req, res, next) {
     'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
   });
-  if (secure) res.set('Strict-Transport-Security', 'max-age=31536000');
+  if (config.production) res.set('Strict-Transport-Security', 'max-age=31536000');
   if (!/^\/(assets|img)\//.test(req.path)) res.set('Cache-Control', 'no-store');
   next();
 }

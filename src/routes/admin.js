@@ -1,12 +1,14 @@
 import { Router } from 'express';
-import { config } from '../config.js';
+import { config, saveEnv } from '../config.js';
 import { checkPassword, cpfHash, hashPassword, newId, newPin, same, sign, token, unsign } from '../crypto.js';
 import { db, insert, setSetting, settings } from '../db.js';
 import { flushMail, mailReady, mailTicket, sendTest } from '../mail.js';
 import { autoProvider } from '../payments/index.js';
+import { checkToken } from '../payments/mercadopago.js';
 import * as sales from '../sales.js';
+import { startTunnel, stopTunnel, tunnel } from '../tunnel.js';
 import { UserError, dateShort, digits, maskCpf, parseInteger, parseLocal, parseMoney, slugify, toLocalInput } from '../util.js';
-import { cookie, flash, forgive, limit, readFlash, setCookie } from '../web.js';
+import { cookie, flash, forgive, limit, local, readFlash, setCookie } from '../web.js';
 import * as view from '../views/admin.js';
 
 const secretMark = async () => {
@@ -21,7 +23,6 @@ export async function identify(req, res, next) {
   next();
 }
 export const router = Router();
-const local = (req) => !config.production && ['localhost', '127.0.0.1'].includes(req.hostname) && /^(::1|(::ffff:)?127\.0\.0\.1)$/.test(req.socket.remoteAddress);
 const enter = async (res) => { setCookie(res, 'painel', sign({ painel: await secretMark() }, 72), 72); res.redirect(303, '/admin'); };
 
 router.post('/criar-senha', async (req, res) => {
@@ -48,7 +49,7 @@ router.post('/entrar', async (req, res) => {
 router.use(async (req, res, next) => {
   if (req.admin) return next();
   const setup = !await secretMark();
-  if (setup && !local(req)) return res.status(403).send('Crie a senha acessando http://localhost no computador onde o app está rodando.');
+  if (setup && !local(req)) return res.status(403).send('Crie a senha no computador onde o app está rodando.');
   if (req.method !== 'GET') return res.redirect(303, '/admin');
   res.status(401).send(view.login({ setup }));
 });
@@ -60,12 +61,14 @@ router.get('/', async (req, res) => {
   const warnings = [];
   if (autoProvider() === 'simulated') warnings.push('Modo de teste: os pagamentos são simulados e nenhum dinheiro é movimentado.');
   if (!autoProvider()) warnings.push('O Mercado Pago ainda não foi configurado. Festas com pagamento automático não conseguem vender.');
-  if (config.production && !mailReady()) warnings.push('O envio de e-mail não está configurado. Os compradores só verão o ingresso na tela.');
+  if (config.exposed && !mailReady()) warnings.push('O envio de e-mail não está configurado. Os compradores só verão o ingresso na tela.');
   const stuck = await db.get("SELECT COUNT(*) n, MAX(error) error FROM emails WHERE status = 'failed' OR (status = 'queued' AND attempts > 0)");
   if (mailReady() && stuck.n) warnings.push(`E-mails que não saíram: ${stuck.n}. Motivo: ${stuck.error}`);
-  res.send(view.events({ list, warnings, flash: readFlash(req, res) }));
+  const conf = await settings();
+  const steps = !config.production && { payment: Boolean(config.mpToken || conf.pix_key), mail: mailReady(), event: list.length > 0, link: config.fixedUrl || tunnel().step === 'on' };
+  res.send(view.events({ list, warnings, steps, link: !config.production && !config.fixedUrl && tunnel(), here: local(req), flash: readFlash(req, res) }));
 });
-router.get('/config', async (req, res) => res.send(view.settingsPage({ conf: await settings(), mailReady: mailReady(), flash: readFlash(req, res) })));
+router.get('/config', async (req, res) => res.send(view.settingsPage({ conf: await settings(), mailReady: mailReady(), here: local(req), flash: readFlash(req, res) })));
 router.post('/config', async (req, res) => {
   const contact = digits(req.body.contact).replace(/^55(?=\d{10,11}$)/, '');
   if (contact && !/^\d{10,11}$/.test(contact)) throw new UserError('Informe o WhatsApp com DDD.');
@@ -77,6 +80,36 @@ router.post('/config', async (req, res) => {
   res.redirect(303, '/admin/config');
 });
 
+/** Chaves e link só mudam no próprio computador: nem quem descobrir a senha consegue pela internet. */
+const onlyHere = (path, fn) => router.post(path, async (req, res) => {
+  if (!local(req)) throw new UserError('Isso só pode ser mudado no computador onde a bilheteria está aberta.');
+  await fn(req, res);
+});
+onlyHere('/config/pagamento', async (req, res) => {
+  const token = String(req.body.token ?? '').trim();
+  await checkToken(token);
+  saveEnv({ MP_ACCESS_TOKEN: token });
+  config.mpToken = token;
+  flash(res, 'ok', 'Mercado Pago conectado. A partir de agora, o Pix é de verdade.');
+  res.redirect(303, '/admin/config');
+});
+onlyHere('/config/email', async (req, res) => {
+  const key = String(req.body.key ?? '').trim() || config.brevoKey;
+  const from = String(req.body.from ?? '').trim();
+  const name = String(req.body.from_name ?? '').replace(/["\\<>\r\n]/g, '').trim().slice(0, 60) || 'Bilheteria';
+  if (/^xsmtpsib-/.test(key)) throw new UserError('Essa é a chave de SMTP. No Brevo, use a aba "Chaves de API". A certa começa com xkeysib-.');
+  if (!/^xkeysib-[\w-]{20,}$/.test(key)) throw new UserError('Isso não parece a chave de API do Brevo. Ela começa com xkeysib-.');
+  if (!/^[^\s@"\\]+@[^\s@"\\]+\.[^\s@"\\]+$/.test(from)) throw new UserError('Informe o e-mail remetente que você confirmou no Brevo.');
+  saveEnv({ BREVO_API_KEY: key, MAIL_FROM: from, MAIL_FROM_NAME: name });
+  Object.assign(config, { brevoKey: key, mailFrom: from, mailFromName: name });
+  flash(res, 'ok', 'E-mail salvo. Envie um teste para conferir.');
+  res.redirect(303, '/admin/config');
+});
+onlyHere('/link', async (req, res) => {
+  if (config.fixedUrl) throw new UserError('Este app já usa um endereço fixo.');
+  if (req.body.on) startTunnel(); else stopTunnel();
+  res.redirect(303, '/admin');
+});
 router.post('/config/email-teste', async (req, res) => {
   const to = String(req.body.to ?? '').trim();
   if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(to)) throw new UserError('Informe um e-mail válido para o teste.');
@@ -150,7 +183,7 @@ router.get('/festas/:id', async (req, res) => {
   const stats = await db.get(`SELECT COALESCE(SUM(CASE WHEN status = 'paid' THEN amount END), 0) revenue, COUNT(CASE WHEN status = 'paid' THEN 1 END) sold,
     COUNT(CASE WHEN status = 'pending' THEN 1 END) pending FROM orders WHERE event_id = ?`, [event.id]);
   stats.inside = (await sales.doorCount(event.id)).inside;
-  const data = { event, tab, stats, mail: mailReady(), flash: readFlash(req, res), url: `${config.baseUrl}/e/${event.slug}`, doorUrl: `${config.baseUrl}/porta/${event.door_token}` };
+  const data = { event, tab, stats, mail: mailReady(), onlyHere: !config.exposed, preparing: config.exposed && !config.baseUrl.startsWith('https://'), flash: readFlash(req, res), url: `${config.baseUrl}/e/${event.slug}`, doorUrl: `${config.baseUrl}/porta/${event.door_token}` };
   if (tab === '') data.todo = await db.all(`${orderSelect} WHERE o.event_id = ? AND (o.status = 'review' OR (o.status = 'pending' AND o.provider = 'manual') OR (o.status = 'paid' AND o.refund_requested_at IS NOT NULL)) ORDER BY o.created_at`, [event.id]);
   if (tab === 'vendas') {
     data.q = String(req.query.q ?? '').trim();

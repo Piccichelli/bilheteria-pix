@@ -1,4 +1,4 @@
-// Imita o Mercado Pago para testes no computador. Fica desligado quando publicado.
+// Imita o Mercado Pago para testes no computador. Só vale neste computador, com o link público desligado.
 import { db, insert } from '../db.js';
 import { newId } from '../crypto.js';
 

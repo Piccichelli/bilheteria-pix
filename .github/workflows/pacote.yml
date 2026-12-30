@@ -1,0 +1,31 @@
+# Ao publicar uma versão (tag v1.2.3), testa, monta o pacote do Windows e o deixa na página de downloads.
+name: Pacote
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run pacote
+      - name: Conferir se o pacote abre
+        shell: bash
+        run: |
+          cd "dist/pacote/Bilheteria Pix"
+          BILHETERIA_DADOS="$RUNNER_TEMP/dados" ./app/node.exe app/src/server.js &
+          for i in $(seq 1 30); do [ "$(curl -s http://127.0.0.1:3000/saude)" = ok ] && exit 0; sleep 1; done
+          exit 1
+      - name: Publicar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/bilheteria-pix-windows.zip dist/bilheteria-pix-windows.zip.sha256 --title "Bilheteria Pix ${GITHUB_REF_NAME#v}" --notes-file pacote/NOVIDADES.md --verify-tag

@@ -5,4 +5,4 @@ import { simulated } from './simulated.js';
 const providers = { mercadopago, ...(!config.production && { simulated }) };
 export const provider = (name) => providers[name];
 /** Quem recebe os novos pagamentos automáticos; null = não configurado. */
-export const autoProvider = () => (config.mpToken ? 'mercadopago' : config.production ? null : 'simulated');
+export const autoProvider = () => (config.mpToken ? 'mercadopago' : config.exposed ? null : 'simulated');

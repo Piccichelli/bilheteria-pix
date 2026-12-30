@@ -1,6 +1,6 @@
 {
   "name": "bilheteria-pix",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Bilheteria própria com pagamento por Pix",
   "type": "module",
@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "pacote": "node scripts/empacotar.mjs",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

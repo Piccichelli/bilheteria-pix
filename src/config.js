@@ -4,12 +4,16 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const envFile = path.join(root, '.env');
+// No pacote para baixar, configuração e banco ficam juntos na pasta "dados".
+const folder = process.env.BILHETERIA_DADOS;
+export const dataDir = folder ? path.resolve(folder) : path.join(root, 'data');
+const envFile = folder ? path.join(dataDir, 'configuracao.env') : path.join(root, '.env');
 export const production = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
 const testing = process.env.NODE_ENV === 'test';
 
 if (!testing) {
   if (!production && !fs.existsSync(envFile)) {
+    fs.mkdirSync(path.dirname(envFile), { recursive: true });
     const example = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
     fs.writeFileSync(envFile, example.replace(/^APP_SECRET=$/m, `APP_SECRET=${randomBytes(32).toString('hex')}`));
   }
@@ -18,12 +22,19 @@ if (!testing) {
 
 const env = (name, fallback = '') => (process.env[name] || '').trim() || fallback;
 const port = Number(env('PORT', '3000'));
+const localUrl = `http://localhost:${port}`;
+const given = env('BASE_URL', env('RENDER_EXTERNAL_URL')).replace(/\/+$/, '');
+const fixedUrl = production || given.startsWith('https://');
+const baseUrl = fixedUrl ? given : localUrl;
 
 export const config = {
   port,
   production,
   secret: env('APP_SECRET'),
-  baseUrl: env('BASE_URL', env('RENDER_EXTERNAL_URL', `http://localhost:${port}`)).replace(/\/+$/, ''),
+  localUrl,
+  baseUrl, // muda quando o link público é ligado no computador
+  fixedUrl,
+  exposed: fixedUrl, // pessoas de fora conseguem acessar
   adminPassword: env('ADMIN_PASSWORD'),
   mpToken: env('MP_ACCESS_TOKEN'),
   brevoKey: env('BREVO_API_KEY'),
@@ -35,6 +46,27 @@ export const config = {
   manualHoldHours: 24,
   purgeDays: 30,
 };
+
+export function setPort(n) {
+  config.port = n;
+  config.localUrl = `http://localhost:${n}`;
+  if (!config.fixedUrl) config.baseUrl = config.localUrl;
+}
+
+/** Guarda no arquivo de configuração deste computador, sem mexer nas outras linhas. */
+export function saveEnv(values) {
+  let text = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
+  for (const [key, raw] of Object.entries(values)) {
+    const value = String(raw).replace(/["\\\r\n]/g, '').trim();
+    const line = `${key}=${/^[\w@.:/+-]*$/.test(value) ? value : `"${value}"`}`;
+    const at = new RegExp(`^${key}=.*$`, 'm');
+    text = at.test(text) ? text.replace(at, () => line) : `${text.replace(/\n*$/, '\n')}${line}\n`;
+    process.env[key] = value;
+  }
+  fs.mkdirSync(path.dirname(envFile), { recursive: true });
+  fs.writeFileSync(`${envFile}.novo`, text, { mode: 0o600 });
+  fs.renameSync(`${envFile}.novo`, envFile);
+}
 
 const problems = [];
 if (config.secret.length < 32) problems.push('APP_SECRET precisa ter pelo menos 32 caracteres.');

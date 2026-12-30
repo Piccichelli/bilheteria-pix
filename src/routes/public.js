@@ -7,7 +7,7 @@ import { mailReady } from '../mail.js';
 import { simulated } from '../payments/simulated.js';
 import * as sales from '../sales.js';
 import { UserError, dateShort, maskCpf } from '../util.js';
-import { cookie, flash, forgive, limit, readFlash, setCookie } from '../web.js';
+import { cookie, flash, forgive, limit, local, readFlash, setCookie } from '../web.js';
 import * as view from '../views/public.js';
 
 export const isAdmin = (req) => req.admin === true;
@@ -59,7 +59,7 @@ router.get('/pedido/:token', async (req, res) => {
     order, ticket, event: await sales.getEvent(order.event_id), type: await db.get('SELECT * FROM ticket_types WHERE id = ?', [order.type_id]),
     transferred: ticket && await db.get('SELECT 1 FROM transfers WHERE ticket_id = ?', [ticket.id]),
     qr: order.status === 'pending' && await svg(order.pix_code || 'aguarde'), conf: await settings(),
-    simulated: !config.production && order.provider === 'simulated', flash: readFlash(req, res),
+    simulated: local(req) && order.provider === 'simulated', flash: readFlash(req, res),
   }));
 });
 router.get('/pedido/:token/status', async (req, res) => {
@@ -74,7 +74,7 @@ router.get('/pedido/:token/status', async (req, res) => {
 if (!config.production) {
   router.post('/pedido/:token/simular', async (req, res) => {
     const order = await orderBy(req.params.token);
-    if (order?.provider !== 'simulated') return notFound(res);
+    if (order?.provider !== 'simulated' || !local(req)) return notFound(res);
     await simulated.pay(order.provider_id);
     await sales.verifyPayment(order.id); // mesmo caminho de um pagamento real
     res.redirect(303, `/pedido/${order.token}`);

@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { UserError } from '../util.js';
 
 async function call(method, path, body, headers = {}) {
   const res = await fetch(`https://api.mercadopago.com${path}`, {
@@ -15,6 +16,19 @@ const normalize = (p) => ({
   id: String(p.id), status: p.status, amount: Math.round(Number(p.transaction_amount) * 100),
   currency: p.currency_id, reference: p.external_reference,
 });
+
+/** Confere a credencial antes de guardar, para o erro aparecer na configuração e não na primeira venda. */
+export async function checkToken(token) {
+  if (/^TEST-/.test(token)) throw new UserError('Essa é a credencial de teste, que não recebe Pix. Use o Access Token de produção.');
+  if (!/^APP_USR-[\w-]{20,}$/.test(token)) throw new UserError('Isso não parece o Access Token. Ele começa com APP_USR- e é a maior das chaves.');
+  let res;
+  try { res = await fetch('https://api.mercadopago.com/users/me', { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) }); } catch { throw new UserError('Não consegui falar com o Mercado Pago. Confira a internet e tente de novo.'); }
+  if ([401, 403].includes(res.status)) throw new UserError('O Mercado Pago não aceitou essa chave. Copie o Access Token de produção de novo.');
+  if (!res.ok) throw new UserError('O Mercado Pago não respondeu agora. Tente de novo em instantes.');
+  const me = await res.json();
+  if (me.site_id !== 'MLB') throw new UserError('Essa conta do Mercado Pago não é do Brasil.');
+  if (me.tags?.includes('test_user')) throw new UserError('Essa é uma conta de teste, que não recebe Pix.');
+}
 
 export const mercadopago = {
   name: 'mercadopago',

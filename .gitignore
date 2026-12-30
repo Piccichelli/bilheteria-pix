@@ -5,3 +5,5 @@ data/
 .claude/
 .env.*
 !.env.example
+dist/
+dados/

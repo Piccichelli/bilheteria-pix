@@ -2,13 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createClient } from '@libsql/client';
-import { config, root } from './config.js';
+import { config, dataDir } from './config.js';
 
 let url = config.dbUrl;
 if (!url) {
-  const dir = path.join(root, 'data');
-  fs.mkdirSync(dir, { recursive: true });
-  url = pathToFileURL(path.join(dir, 'bilheteria.db')).href;
+  fs.mkdirSync(dataDir, { recursive: true });
+  url = pathToFileURL(path.join(dataDir, 'bilheteria.db')).href;
 }
 const client = createClient({ url, authToken: config.dbToken || undefined });
 
@@ -95,6 +94,8 @@ CREATE TABLE IF NOT EXISTS sim_payments (
 export async function migrate() {
   if (url.startsWith('file:')) await client.execute('PRAGMA journal_mode = WAL');
   for (const sql of schema.split(';').map((s) => s.trim()).filter(Boolean)) await db.run(sql);
+  const columns = await db.all('PRAGMA table_info(emails)');
+  if (!columns.some((c) => c.name === 'ticket_code')) await db.run('ALTER TABLE emails ADD COLUMN ticket_code TEXT');
 }
 
 export async function settings() {

@@ -1,0 +1,29 @@
+BILHETERIA PIX
+
+COMO ABRIR
+1. Se ainda não extraiu, clique com o botão direito no arquivo baixado e
+   escolha "Extrair tudo". Guarde a pasta em um lugar fixo, como Documentos.
+2. Dê dois cliques em "Abrir bilheteria". O painel abre no navegador.
+3. Crie a senha e siga os "Primeiros passos" na tela.
+
+O Windows pode mostrar "O Windows protegeu o computador", porque o programa
+não tem assinatura paga. Se você baixou da página oficial, clique em
+"Mais informações" e em "Executar assim mesmo".
+Página oficial: https://github.com/Piccichelli/bilheteria-pix
+
+ENQUANTO ESTIVER VENDENDO
+- O site só funciona com o computador ligado, com internet e sem suspender, e
+  com a janela preta aberta.
+- Toda vez que você fecha e abre, o link do site muda. Divulgue o link novo.
+- Os ingressos já vendidos continuam valendo na porta.
+
+SEUS DADOS
+Tudo fica na pasta "dados": festas, vendas, configurações e chaves.
+- Cópia de segurança: feche a bilheteria e copie a pasta "dados" inteira.
+- Não mande essa pasta para ninguém: ela tem os dados dos compradores e as
+  suas chaves.
+- Se apagar essa pasta, as vendas somem e não há como recuperar.
+
+COMO ATUALIZAR
+Feche a bilheteria, baixe a versão nova, extraia em outro lugar e copie a sua
+pasta "dados" para dentro da nova.
