@@ -50,7 +50,9 @@ Para experimentar no computador, cole a chave em `MP_ACCESS_TOKEN=` no arquivo `
    | `DATABASE_AUTH_TOKEN` | O token do banco no Turso |
 
 4. **Cópia de segurança:** em **Environment**, copie o `APP_SECRET` gerado e guarde fora do Render. Sem ele, os CPFs salvos ficam ilegíveis. Não o troque depois de começar a vender.
-5. **E-mail (recomendado):** no [Brevo](https://www.brevo.com), verifique um remetente e crie uma chave de API. No Render, adicione `BREVO_API_KEY`, `MAIL_FROM` e `MAIL_FROM_NAME`.
+5. **E-mail (recomendado):** no [Brevo](https://www.brevo.com), verifique um remetente e crie uma chave de API. No Render, adicione `BREVO_API_KEY`, `MAIL_FROM` e `MAIL_FROM_NAME`. Depois, use **Configurações > Enviar teste** no painel.
+
+   O Brevo pode [bloquear servidores que não reconhece](https://help.brevo.com/hc/en-us/articles/5740111683858-Block-unknown-IP-addresses-for-API-security), mesmo que o envio funcione no começo. Em **Settings > Security > Authorized IPs**, autorize os endereços de saída do seu serviço no Render. Se algum e-mail falhar, o painel mostra o motivo na página inicial.
 
 O painel fica em `/admin`, no endereço que o Render criar. Se usar domínio próprio, adicione também `BASE_URL`, com `https://`.
 

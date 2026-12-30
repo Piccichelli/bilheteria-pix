@@ -174,6 +174,28 @@ test('Mercado Pago: cobrança, confirmação por consulta e devolução', async 
     assert.equal((await order(o)).refund_state, 'done');
   } finally { globalThis.fetch = real; config.mpToken = ''; }
 });
+test('e-mail: envia o ingresso, tenta de novo se falhar e o teste mostra o erro', async () => {
+  const { sendTest } = await import('../src/mail.js');
+  const real = globalThis.fetch; const sent = []; let fail = true;
+  Object.assign(config, { brevoKey: 'k', mailFrom: 'festa@example.com' });
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).startsWith('https://api.brevo.com')) return real(url, init);
+    if (fail) return Response.json({ code: 'unauthorized', message: 'Key not found' }, { status: 401 });
+    sent.push(JSON.parse(init.body)); return Response.json({ messageId: '1' }, { status: 201 });
+  };
+  try {
+    await assert.rejects(sendTest('eu@example.com'), /401: Key not found/);
+    const o = await buy(await party(), { email: 'carla@example.com' }); await pay(o); await sales.sweep();
+    const mail = () => db.get("SELECT * FROM emails WHERE recipient = 'carla@example.com'");
+    assert.equal((await mail()).status, 'queued'); assert.equal((await mail()).attempts, 1);
+    fail = false;
+    await db.run("UPDATE emails SET next_at = 0 WHERE recipient = 'carla@example.com'");
+    await sales.sweep();
+    assert.equal((await mail()).status, 'sent');
+    const t = await ticket(o); const m = sent.find((x) => x.to[0].email === 'carla@example.com');
+    assert.ok(m.htmlContent.includes(t.code) && m.htmlContent.includes(`/ingresso/${t.token}`));
+  } finally { globalThis.fetch = real; Object.assign(config, { brevoKey: '', mailFrom: '' }); }
+});
 test('acesso: painel, porta e formulários de outros sites são barrados', async () => {
   const id = await party(); const e = await sales.getEvent(id);
   assert.equal((await fetch(`${base}/admin/festas/${id}`)).status, 401);

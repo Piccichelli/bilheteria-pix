@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { config } from '../config.js';
 import { checkPassword, cpfHash, hashPassword, newId, newPin, same, sign, token, unsign } from '../crypto.js';
 import { db, insert, setSetting, settings } from '../db.js';
-import { flushMail, mailReady, mailTicket } from '../mail.js';
+import { flushMail, mailReady, mailTicket, sendTest } from '../mail.js';
 import { autoProvider } from '../payments/index.js';
 import * as sales from '../sales.js';
 import { UserError, dateShort, digits, maskCpf, parseInteger, parseLocal, parseMoney, slugify, toLocalInput } from '../util.js';
@@ -61,6 +61,8 @@ router.get('/', async (req, res) => {
   if (autoProvider() === 'simulated') warnings.push('Modo de teste: os pagamentos são simulados e nenhum dinheiro é movimentado.');
   if (!autoProvider()) warnings.push('O Mercado Pago ainda não foi configurado. Festas com pagamento automático não conseguem vender.');
   if (config.production && !mailReady()) warnings.push('O envio de e-mail não está configurado. Os compradores só verão o ingresso na tela.');
+  const stuck = await db.get("SELECT COUNT(*) n, MAX(error) error FROM emails WHERE status = 'failed' OR (status = 'queued' AND attempts > 0)");
+  if (mailReady() && stuck.n) warnings.push(`E-mails que não saíram: ${stuck.n}. Motivo: ${stuck.error}`);
   res.send(view.events({ list, warnings, flash: readFlash(req, res) }));
 });
 router.get('/config', async (req, res) => res.send(view.settingsPage({ conf: await settings(), mailReady: mailReady(), flash: readFlash(req, res) })));
@@ -72,6 +74,16 @@ router.post('/config', async (req, res) => {
   if (key && !String(req.body.pix_name ?? '').trim()) throw new UserError('Informe o nome do titular da chave Pix.');
   for (const [k, v] of Object.entries({ contact, pix_key: key, pix_name: req.body.pix_name, pix_city: req.body.pix_city })) await setSetting(k, String(v ?? '').trim());
   flash(res, 'ok', 'Configurações salvas.');
+  res.redirect(303, '/admin/config');
+});
+
+router.post('/config/email-teste', async (req, res) => {
+  const to = String(req.body.to ?? '').trim();
+  if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(to)) throw new UserError('Informe um e-mail válido para o teste.');
+  if (!mailReady()) throw new UserError('Preencha BREVO_API_KEY e MAIL_FROM antes de testar.');
+  limit('mail-test', 10, 10);
+  try { await sendTest(to); } catch (e) { throw new UserError(`O e-mail não saiu. ${e.message}`); }
+  flash(res, 'ok', 'O Brevo aceitou o e-mail. Confira a caixa de entrada e o spam.');
   res.redirect(303, '/admin/config');
 });
 

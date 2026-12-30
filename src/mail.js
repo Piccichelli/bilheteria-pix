@@ -25,6 +25,23 @@ export const mailTransferred = (q, event, to, newName) => enqueue(q, event.id, t
 export const mailRefunded = (q, event, order) => enqueue(q, event.id, order.email, `Ingresso cancelado: ${event.name}`, layout(event, html`
 <p>Seu ingresso foi cancelado${order.amount > 0 && ' e a devolução foi feita para a conta que pagou o Pix'}.</p>`));
 
+async function deliver({ to, subject, body }) {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': config.brevoKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sender: { name: config.mailFromName, email: config.mailFrom }, to: [{ email: to }], subject, htmlContent: body }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (res.ok) return;
+  const detail = await res.json().catch(() => ({}));
+  throw new Error(`Brevo respondeu ${res.status}: ${String(detail.message || detail.code || 'sem detalhes').slice(0, 250)}`);
+}
+/** Envia na hora, sem fila, para o organizador ver o erro exato se algo estiver errado. */
+export const sendTest = (to) => deliver({
+  to, subject: 'Teste da sua bilheteria',
+  body: String(html`<p style="font-family:Arial,sans-serif;font-size:16px">O envio de e-mail da sua bilheteria está funcionando. É assim que os compradores vão receber os ingressos.</p>`),
+});
+
 let sending = false;
 export async function flushMail() {
   if (sending) return;
@@ -37,13 +54,7 @@ export async function flushMail() {
         continue;
       }
       try {
-        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-          method: 'POST',
-          headers: { 'api-key': config.brevoKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sender: { name: config.mailFromName, email: config.mailFrom }, to: [{ email: m.recipient }], subject: m.subject, htmlContent: m.body }),
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!res.ok) throw new Error(`Brevo respondeu ${res.status}: ${(await res.text()).slice(0, 200)}`);
+        await deliver({ to: m.recipient, subject: m.subject, body: m.body });
         await db.run("UPDATE emails SET status = 'sent', error = NULL WHERE id = ?", [m.id]);
       } catch (e) {
         const attempts = m.attempts + 1;
